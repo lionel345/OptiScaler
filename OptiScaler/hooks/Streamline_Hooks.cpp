@@ -2215,18 +2215,11 @@ void StreamlineHooks::hookInterposer(HMODULE slInterposer)
         return;
     }
 
-    // Interposer needs this or it might end in an infinite loop calling itself
+    // Match OpenNR 0.6.8: do not reattach to a still-tracked module.
     if (hookedInterposerModule == slInterposer)
     {
-        // Same path at the same address is the same layout, so the export can be read
-        if (hookedInterposerInit == nullptr || (GetModulePath(slInterposer) == hookedInterposerPath &&
-                                                memcmp(hookedInterposerInit, hookedInterposerPatch, kPatchBytes) == 0))
-        {
-            return;
-        }
-
-        LOG_DEBUG("sl.interposer was reloaded without its unload being seen");
-        forgetInterposer();
+        LOG_INFO("[S4] Existing interposer retained");
+        return;
     }
 
     // Looks like when reading DLL version load methods are called

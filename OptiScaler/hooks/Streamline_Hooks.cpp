@@ -190,6 +190,7 @@ sl::Result StreamlineHooks::hkslInit(const sl::Preferences& pref, uint64_t sdkVe
 {
     LOG_FUNC();
 
+    LOG_INFO("[S3] slInit entered");
     sl::Preferences localPref = pref;
 
     if (localPref.logMessageCallback != &streamlineLogCallback)
@@ -330,7 +331,10 @@ sl::Result StreamlineHooks::hkslInit(const sl::Preferences& pref, uint64_t sdkVe
         localPref.numFeaturesToLoad = (uint32_t) localFeaturesToLoad.size();
 
         // return so that localFeaturesToLoad is valid
-        return o_slInit(localPref, sdkVersion);
+        LOG_INFO("[S3] Calling original slInit");
+        const auto result = o_slInit(localPref, sdkVersion);
+        LOG_INFO("[S3] Original slInit returned {}", (int) result);
+        return result;
     }
 
     // bool hookSetTag =
@@ -346,7 +350,10 @@ sl::Result StreamlineHooks::hkslInit(const sl::Preferences& pref, uint64_t sdkVe
         localPref.flags &= ~sl::PreferenceFlags::eLoadDownloadedPlugins;
     }
 
-    return o_slInit(localPref, sdkVersion);
+    LOG_INFO("[S3] Calling original slInit");
+    const auto result = o_slInit(localPref, sdkVersion);
+    LOG_INFO("[S3] Original slInit returned {}", (int) result);
+    return result;
 }
 
 sl::Result StreamlineHooks::hkslIsFeatureSupported(sl::Feature feature, const sl::AdapterInfo& adapterInfo)

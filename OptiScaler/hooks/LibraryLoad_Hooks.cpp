@@ -919,12 +919,12 @@ HMODULE LibraryLoadHooks::LoadNvApi(LPCWSTR requestedName)
     // Vendor is unknown when detection fails, then the real nvapi is used if it can be loaded.
     // While detecting it's only unknown when the startup check found no Nvidia GPU.
     const auto vendorId = IdentifyGpu::getPrimaryGpu().vendorId;
-    const bool vendorKnown = vendorId != VendorId::Invalid || IdentifyGpu::isDetecting();
-
-    if (Config::Instance()->UseFakenvapi.value_or_default() && vendorId != VendorId::Nvidia && vendorKnown)
+    // Match the working OpenNR 0.6.8 policy during early GPU detection.
+    if (Config::Instance()->UseFakenvapi.value_or_default() && vendorId != VendorId::Nvidia)
     {
         nvapi = dllModule;
         fakenvapi::setUsingAsMainNvapi(true);
+        LOG_INFO("[S3] Early fakenvapi selected, vendor={:X}", (UINT) vendorId);
 
         if (GetModuleHandleW(L"nvapi64.dll"))
             LOG_WARN("nvapi64.dll is loaded when Nvidia is not the primary GPU");

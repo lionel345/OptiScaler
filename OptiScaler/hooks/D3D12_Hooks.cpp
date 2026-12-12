@@ -1454,7 +1454,7 @@ static HRESULT hkD3D12CreateDevice(IUnknown* pAdapter, D3D_FEATURE_LEVEL Minimum
     }
     _creatingD3D12Device = false;
 
-    LOG_DEBUG("o_D3D12CreateDevice result: {:X}", (UINT) result);
+    LOG_INFO("[S3] o_D3D12CreateDevice result: {:X}", (UINT) result);
 
     // Devices created while detecting GPUs are probes, not the game's
     const bool detectingGpus = IdentifyGpu::isDetecting();
@@ -1616,7 +1616,7 @@ static HRESULT hkCreateDevice(ID3D12DeviceFactory* pFactory, IUnknown* pAdapter,
         }
     }
 
-    LOG_DEBUG("o_D3D12CreateDevice result: {:X}", (UINT) result);
+    LOG_INFO("[S3] o_D3D12CreateDevice result: {:X}", (UINT) result);
 
     if (result == S_OK && ppDevice != nullptr && MinimumFeatureLevel != D3D_FEATURE_LEVEL_1_0_CORE)
     {

@@ -42,12 +42,16 @@ inline static bool IsUnspoofedCaller(const std::string& caller)
 
 HRESULT DxgiSpoofing::hkGetDesc3(IDXGIAdapter4* This, DXGI_ADAPTER_DESC3* pDesc)
 {
-    auto result = o_GetDesc3(This, pDesc);
-
     auto caller = Util::WhoIsTheCaller(_ReturnAddress());
+    LOG_WARN("[S2] GetDesc3 enter caller={}", caller);
+    auto result = o_GetDesc3(This, pDesc);
+    LOG_WARN("[S2] GetDesc3 original hr={:X}", (UINT) result);
+    if (result == S_OK && pDesc != nullptr)
+        LOG_WARN("[S2] GetDesc3 real vendor={:X} device={:X}", pDesc->VendorId, pDesc->DeviceId);
 
     if (IsUnspoofedCaller(caller))
     {
+        LOG_WARN("[S2] GetDesc3 bypass caller={}", caller);
         return result;
     }
 
@@ -83,19 +87,27 @@ HRESULT DxgiSpoofing::hkGetDesc3(IDXGIAdapter4* This, DXGI_ADAPTER_DESC3* pDesc)
         }
     }
 
+    if (result == S_OK && pDesc != nullptr)
+        LOG_WARN("[S2] GetDesc3 returned vendor={:X} device={:X} caller={}", pDesc->VendorId, pDesc->DeviceId, caller);
+    LOG_WARN("[S2] GetDesc3 attach enter");
     AttachToAdapter(This);
+    LOG_WARN("[S2] GetDesc3 exit");
 
     return result;
 }
 
 HRESULT DxgiSpoofing::hkGetDesc2(IDXGIAdapter2* This, DXGI_ADAPTER_DESC2* pDesc)
 {
-    auto result = o_GetDesc2(This, pDesc);
-
     auto caller = Util::WhoIsTheCaller(_ReturnAddress());
+    LOG_WARN("[S2] GetDesc2 enter caller={}", caller);
+    auto result = o_GetDesc2(This, pDesc);
+    LOG_WARN("[S2] GetDesc2 original hr={:X}", (UINT) result);
+    if (result == S_OK && pDesc != nullptr)
+        LOG_WARN("[S2] GetDesc2 real vendor={:X} device={:X}", pDesc->VendorId, pDesc->DeviceId);
 
     if (IsUnspoofedCaller(caller))
     {
+        LOG_WARN("[S2] GetDesc2 bypass caller={}", caller);
         return result;
     }
 
@@ -133,19 +145,27 @@ HRESULT DxgiSpoofing::hkGetDesc2(IDXGIAdapter2* This, DXGI_ADAPTER_DESC2* pDesc)
         }
     }
 
+    if (result == S_OK && pDesc != nullptr)
+        LOG_WARN("[S2] GetDesc2 returned vendor={:X} device={:X} caller={}", pDesc->VendorId, pDesc->DeviceId, caller);
+    LOG_WARN("[S2] GetDesc2 attach enter");
     AttachToAdapter(This);
+    LOG_WARN("[S2] GetDesc2 exit");
 
     return result;
 }
 
 HRESULT DxgiSpoofing::hkGetDesc1(IDXGIAdapter1* This, DXGI_ADAPTER_DESC1* pDesc)
 {
-    auto result = o_GetDesc1(This, pDesc);
-
     auto caller = Util::WhoIsTheCaller(_ReturnAddress());
+    LOG_WARN("[S2] GetDesc1 enter caller={}", caller);
+    auto result = o_GetDesc1(This, pDesc);
+    LOG_WARN("[S2] GetDesc1 original hr={:X}", (UINT) result);
+    if (result == S_OK && pDesc != nullptr)
+        LOG_WARN("[S2] GetDesc1 real vendor={:X} device={:X}", pDesc->VendorId, pDesc->DeviceId);
 
     if (IsUnspoofedCaller(caller))
     {
+        LOG_WARN("[S2] GetDesc1 bypass caller={}", caller);
         return result;
     }
 
@@ -201,19 +221,27 @@ HRESULT DxgiSpoofing::hkGetDesc1(IDXGIAdapter1* This, DXGI_ADAPTER_DESC1* pDesc)
         }
     }
 
+    if (result == S_OK && pDesc != nullptr)
+        LOG_WARN("[S2] GetDesc1 returned vendor={:X} device={:X} caller={}", pDesc->VendorId, pDesc->DeviceId, caller);
+    LOG_WARN("[S2] GetDesc1 attach enter");
     AttachToAdapter(This);
+    LOG_WARN("[S2] GetDesc1 exit");
 
     return result;
 }
 
 HRESULT DxgiSpoofing::hkGetDesc(IDXGIAdapter* This, DXGI_ADAPTER_DESC* pDesc)
 {
-    auto result = o_GetDesc(This, pDesc);
-
     auto caller = Util::WhoIsTheCaller(_ReturnAddress());
+    LOG_WARN("[S2] GetDesc enter caller={}", caller);
+    auto result = o_GetDesc(This, pDesc);
+    LOG_WARN("[S2] GetDesc original hr={:X}", (UINT) result);
+    if (result == S_OK && pDesc != nullptr)
+        LOG_WARN("[S2] GetDesc real vendor={:X} device={:X}", pDesc->VendorId, pDesc->DeviceId);
 
     if (IsUnspoofedCaller(caller))
     {
+        LOG_WARN("[S2] GetDesc bypass caller={}", caller);
         return result;
     }
 
@@ -251,7 +279,11 @@ HRESULT DxgiSpoofing::hkGetDesc(IDXGIAdapter* This, DXGI_ADAPTER_DESC* pDesc)
         }
     }
 
+    if (result == S_OK && pDesc != nullptr)
+        LOG_WARN("[S2] GetDesc returned vendor={:X} device={:X} caller={}", pDesc->VendorId, pDesc->DeviceId, caller);
+    LOG_WARN("[S2] GetDesc attach enter");
     AttachToAdapter(This);
+    LOG_WARN("[S2] GetDesc exit");
 
     return result;
 }
@@ -290,14 +322,18 @@ void DxgiSpoofing::AttachToAdapter(IUnknown* unkAdapter)
     IDXGIAdapter* adapter = nullptr;
     bool adapterOk = unkAdapter->QueryInterface(__uuidof(IDXGIAdapter), (void**) &adapter) == S_OK;
 
-    DetourTransactionBegin();
-    DetourUpdateThread(GetCurrentThread());
+    LOG_WARN("[S2] adapter transaction begin");
+    auto s2Begin = DetourTransactionBegin();
+    LOG_WARN("[S2] transaction begin result={:X}", s2Begin);
+    auto s2Update = DetourUpdateThread(GetCurrentThread());
+    LOG_WARN("[S2] update thread result={:X}", s2Update);
 
     if (o_GetDesc == nullptr && adapterOk)
     {
         LOG_DEBUG("Attach to GetDesc");
         o_GetDesc = (PFN_GetDesc) pVTable[8];
-        DetourAttach(&(PVOID&) o_GetDesc, hkGetDesc);
+        auto s2Attach = DetourAttach(&(PVOID&) o_GetDesc, hkGetDesc);
+        LOG_WARN("[S2] attach GetDesc result={:X}", s2Attach);
         attached[0] = true;
     }
 
@@ -309,7 +345,8 @@ void DxgiSpoofing::AttachToAdapter(IUnknown* unkAdapter)
     {
         LOG_DEBUG("Attach to GetDesc1");
         o_GetDesc1 = (PFN_GetDesc1) pVTable[10];
-        DetourAttach(&(PVOID&) o_GetDesc1, hkGetDesc1);
+        auto s2Attach = DetourAttach(&(PVOID&) o_GetDesc1, hkGetDesc1);
+        LOG_WARN("[S2] attach GetDesc1 result={:X}", s2Attach);
         attached[1] = true;
     }
 
@@ -321,7 +358,8 @@ void DxgiSpoofing::AttachToAdapter(IUnknown* unkAdapter)
     {
         LOG_DEBUG("Attach to GetDesc2");
         o_GetDesc2 = (PFN_GetDesc2) pVTable[11];
-        DetourAttach(&(PVOID&) o_GetDesc2, hkGetDesc2);
+        auto s2Attach = DetourAttach(&(PVOID&) o_GetDesc2, hkGetDesc2);
+        LOG_WARN("[S2] attach GetDesc2 result={:X}", s2Attach);
         attached[2] = true;
     }
 
@@ -333,14 +371,17 @@ void DxgiSpoofing::AttachToAdapter(IUnknown* unkAdapter)
     {
         LOG_DEBUG("Attach to GetDesc3");
         o_GetDesc3 = (PFN_GetDesc3) pVTable[18];
-        DetourAttach(&(PVOID&) o_GetDesc3, hkGetDesc3);
+        auto s2Attach = DetourAttach(&(PVOID&) o_GetDesc3, hkGetDesc3);
+        LOG_WARN("[S2] attach GetDesc3 result={:X}", s2Attach);
         attached[3] = true;
     }
 
     if (adapter4 != nullptr)
         adapter4->Release();
 
+    LOG_WARN("[S2] transaction commit enter");
     auto detourResult = DetourTransactionCommit();
+    LOG_WARN("[S2] transaction commit result={:X}", detourResult);
     if (detourResult != NO_ERROR)
     {
         LOG_ERROR("DetourTransactionCommit error: {:X}", detourResult);

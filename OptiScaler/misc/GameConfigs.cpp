@@ -570,11 +570,10 @@ const std::vector<GameConfig> gameConfigs = {
         .defaults = { DxgiSpoofing = false },
     },
 
-    // Crimson Desert
-    // Spoofing disabled due to "unsupported GPU" error
+    // Crimson Desert: experimental selective DXGI spoofing (stage 1).
+    // Use normal configuration defaults instead of forcing spoofing off.
     {
         .exes = { "crimsondesert.exe" },
-        .defaults = { DxgiSpoofing = false },
     },
 
     // Assassin's Creed Mirage
